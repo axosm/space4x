@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPACE 4X</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --c-bg:        #020408;
+      --c-panel:     rgba(4, 16, 28, 0.92);
+      --c-border:    rgba(0, 180, 255, 0.25);
+      --c-accent:    #00b4ff;
+      --c-accent2:   #ff6b2b;
+      --c-text:      #c8e8ff;
+      --c-dim:       rgba(200, 232, 255, 0.45);
+      --c-danger:    #ff3a3a;
+      --c-success:   #3aff8c;
+      --font-display: 'Orbitron', monospace;
+      --font-body:    'Rajdhani', sans-serif;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--c-bg);
+      color: var(--c-text);
+      font-family: var(--font-body);
+      overflow: hidden;
+    }
+
+    #app { width: 100%; height: 100%; position: relative; }
+
+    canvas { display: block; }
+
+    /* ── Auth screen ─────────────────────────── */
+    #auth-screen {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      background: radial-gradient(ellipse at 50% 40%, rgba(0,80,160,0.18) 0%, transparent 70%),
+                  repeating-linear-gradient(0deg, transparent, transparent 80px, rgba(0,180,255,0.03) 80px, rgba(0,180,255,0.03) 81px),
+                  repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(0,180,255,0.03) 80px, rgba(0,180,255,0.03) 81px),
+                  var(--c-bg);
+    }
+
+    .auth-box {
+      width: 380px;
+      border: 1px solid var(--c-border);
+      background: var(--c-panel);
+      padding: 48px 40px;
+      position: relative;
+      backdrop-filter: blur(12px);
+    }
+    .auth-box::before {
+      content: '';
+      position: absolute; top: -1px; left: 40px; right: 40px; height: 2px;
+      background: var(--c-accent);
+      box-shadow: 0 0 20px var(--c-accent);
+    }
+
+    .auth-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #fff 30%, var(--c-accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .auth-subtitle {
+      font-size: 13px;
+      color: var(--c-dim);
+      letter-spacing: 0.08em;
+      margin-bottom: 36px;
+    }
+    .auth-tabs {
+      display: flex; gap: 0; margin-bottom: 28px;
+      border-bottom: 1px solid var(--c-border);
+    }
+    .auth-tab {
+      flex: 1; padding: 10px; text-align: center;
+      font-family: var(--font-display); font-size: 11px; letter-spacing: 0.1em;
+      text-transform: uppercase; cursor: pointer; color: var(--c-dim);
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      background: none; border-top: none; border-left: none; border-right: none;
+      transition: all 0.2s;
+    }
+    .auth-tab.active { color: var(--c-accent); border-bottom-color: var(--c-accent); }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--c-dim); margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%; padding: 10px 14px;
+      background: rgba(0,180,255,0.05);
+      border: 1px solid var(--c-border);
+      color: var(--c-text); font-family: var(--font-body); font-size: 15px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .field input:focus { border-color: var(--c-accent); }
+
+    .btn-primary {
+      width: 100%; padding: 12px;
+      background: transparent;
+      border: 1px solid var(--c-accent);
+      color: var(--c-accent);
+      font-family: var(--font-display); font-size: 12px; letter-spacing: 0.15em;
+      text-transform: uppercase; cursor: pointer; margin-top: 8px;
+      transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .btn-primary::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--c-accent); opacity: 0; transition: opacity 0.2s;
+    }
+    .btn-primary:hover { color: #000; }
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary span { position: relative; z-index: 1; }
+
+    .auth-error {
+      margin-top: 14px; padding: 10px 14px;
+      border-left: 2px solid var(--c-danger);
+      background: rgba(255,58,58,0.08);
+      font-size: 13px; color: var(--c-danger);
+    }
+
+    /* ── HUD ─────────────────────────── */
+    #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+
+    .hud-panel {
+      pointer-events: all;
+      background: var(--c-panel);
+      border: 1px solid var(--c-border);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Top bar */
+    #top-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      display: flex; align-items: center; padding: 0 20px;
+      height: 52px; gap: 24px;
+      background: linear-gradient(180deg, rgba(2,8,20,0.95) 0%, rgba(2,8,20,0.8) 100%);
+      border-bottom: 1px solid var(--c-border);
+    }
+    .game-logo {
+      font-family: var(--font-display); font-size: 16px; font-weight: 900;
+      letter-spacing: 0.2em; color: var(--c-accent);
+      text-shadow: 0 0 20px rgba(0,180,255,0.5);
+    }
+    .top-sep { width: 1px; height: 24px; background: var(--c-border); }
+    .resource-chip {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 13px; color: var(--c-text);
+    }
+    .resource-chip .icon { font-size: 14px; }
+    .resource-chip .val { font-family: var(--font-display); font-size: 12px; letter-spacing: 0.05em; }
+
+    .top-right {
+      margin-left: auto; display: flex; align-items: center; gap: 16px;
+    }
+    .player-badge {
+      font-size: 12px; color: var(--c-dim); letter-spacing: 0.08em;
+    }
+    .player-badge strong { color: var(--c-accent); font-family: var(--font-display); font-size: 11px; }
+
+    /* Bottom bar - units */
+    #unit-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 12px 20px;
+      background: linear-gradient(0deg, rgba(2,8,20,0.98) 0%, rgba(2,8,20,0.7) 100%);
+      border-top: 1px solid var(--c-border);
+      display: flex; gap: 10px; align-items: flex-end;
+    }
+    .unit-card {
+      width: 110px; padding: 10px;
+      background: rgba(0,180,255,0.05);
+      border: 1px solid var(--c-border);
+      cursor: pointer; transition: all 0.2s; user-select: none;
+    }
+    .unit-card.selected {
+      border-color: var(--c-accent);
+      background: rgba(0,180,255,0.12);
+      box-shadow: 0 0 16px rgba(0,180,255,0.2) inset;
+    }
+    .unit-card .unit-name {
+      font-family: var(--font-display); font-size: 9px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--c-accent); margin-bottom: 4px;
+    }
+    .unit-card .unit-type-icon { font-size: 22px; margin-bottom: 4px; }
+    .hp-bar { height: 3px; background: rgba(255,255,255,0.1); margin-top: 6px; }
+    .hp-fill { height: 100%; background: var(--c-success); transition: width 0.3s; }
+
+    /* Tile info panel */
+    #tile-info {
+      position: absolute; right: 20px; top: 72px;
+      width: 200px; padding: 16px;
+    }
+    #tile-info .ti-title {
+      font-family: var(--font-display); font-size: 10px; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--c-dim); margin-bottom: 10px;
+    }
+    #tile-info .ti-type {
+      font-family: var(--font-display); font-size: 16px; font-weight: 700;
+      color: var(--c-text); margin-bottom: 8px; text-transform: capitalize;
+    }
+    #tile-info .ti-row {
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--c-dim); padding: 4px 0;
+      border-bottom: 1px solid rgba(0,180,255,0.07);
+    }
+    #tile-info .ti-row .ti-val { color: var(--c-text); }
+    .deposit-badge {
+      margin-top: 10px; padding: 5px 8px;
+      background: rgba(255,107,43,0.12); border: 1px solid rgba(255,107,43,0.3);
+      font-size: 11px; color: var(--c-accent2); letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Turn button */
+    #end-turn {
+      position: absolute; bottom: 90px; right: 20px;
+      padding: 12px 24px;
+      font-family: var(--font-display); font-size: 11px; letter-spacing: 0.15em;
+      text-transform: uppercase; cursor: pointer;
+      background: rgba(0,180,255,0.1);
+      border: 1px solid var(--c-accent);
+      color: var(--c-accent);
+      transition: all 0.2s; pointer-events: all;
+    }
+    #end-turn:hover {
+      background: var(--c-accent); color: #000;
+    }
+
+    /* Minimap */
+    #minimap {
+      position: absolute; left: 20px; bottom: 90px;
+      width: 160px; height: 160px; overflow: hidden;
+    }
+    #minimap canvas { width: 100%; height: 100%; }
+
+    /* Turn indicator */
+    #turn-badge {
+      position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+      padding: 6px 20px;
+      font-family: var(--font-display); font-size: 10px; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--c-dim);
+      border: 1px solid var(--c-border);
+      background: var(--c-panel);
+      pointer-events: none;
+    }
+
+    /* Loading overlay */
+    #loading {
+      position: absolute; inset: 0; z-index: 200;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: var(--c-bg);
+      transition: opacity 0.6s;
+    }
+    #loading.fade-out { opacity: 0; pointer-events: none; }
+    .loading-logo {
+      font-family: var(--font-display); font-size: 48px; font-weight: 900;
+      letter-spacing: 0.3em; text-transform: uppercase;
+      background: linear-gradient(135deg, #fff 0%, var(--c-accent) 60%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 48px;
+    }
+    .loading-bar-wrap {
+      width: 280px; height: 2px; background: rgba(255,255,255,0.08);
+    }
+    .loading-bar {
+      height: 100%; background: var(--c-accent);
+      box-shadow: 0 0 12px var(--c-accent);
+      width: 0%; transition: width 0.4s ease;
+    }
+    .loading-text {
+      margin-top: 16px; font-size: 12px; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--c-dim);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Loading -->
+  <div id="loading">
+    <div class="loading-logo">Space 4X</div>
+    <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+    <div class="loading-text" id="loading-text">Initializing…</div>
+  </div>
+
+  <!-- Auth screen -->
+  <div id="auth-screen" style="display:none">
+    <div class="auth-box">
+      <div class="auth-title">Space 4X</div>
+      <div class="auth-subtitle">Conquer the galaxy — one tile at a time</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login">Login</button>
+        <button class="auth-tab" id="tab-register">Register</button>
+      </div>
+      <div id="login-form">
+        <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="commander@empire.space" /></div>
+        <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
+        <button class="btn-primary" id="btn-login"><span>Enter the galaxy</span></button>
+      </div>
+      <div id="register-form" style="display:none">
+        <div class="field"><label>Commander name</label><input type="text" id="reg-name" placeholder="e.g. StarLord" /></div>
+        <div class="field"><label>Email</label><input type="email" id="reg-email" placeholder="commander@empire.space" /></div>
+        <div class="field"><label>Password</label><input type="password" id="reg-pass" placeholder="min 8 characters" /></div>
+        <button class="btn-primary" id="btn-register"><span>Found your empire</span></button>
+      </div>
+      <div class="auth-error" id="auth-error" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- HUD (hidden until logged in) -->
+  <div id="hud" style="display:none">
+    <!-- Top bar -->
+    <div id="top-bar">
+      <div class="game-logo">Space 4X</div>
+      <div class="top-sep"></div>
+      <div class="resource-chip"><span class="icon">🌾</span><span class="val" id="res-food">–</span></div>
+      <div class="resource-chip"><span class="icon">🪵</span><span class="val" id="res-wood">–</span></div>
+      <div class="resource-chip"><span class="icon">🪨</span><span class="val" id="res-stone">–</span></div>
+      <div class="resource-chip"><span class="icon">💧</span><span class="val" id="res-water">–</span></div>
+      <div class="top-right">
+        <div class="player-badge">Commander <strong id="player-name">–</strong></div>
+      </div>
+    </div>
+
+    <!-- Turn badge -->
+    <div id="turn-badge">Turn <span id="turn-num">1</span></div>
+
+    <!-- Tile info -->
+    <div id="tile-info" class="hud-panel" style="display:none">
+      <div class="ti-title">Selected Tile</div>
+      <div class="ti-type" id="ti-type">–</div>
+      <div class="ti-row"><span>Yield</span><span class="ti-val" id="ti-yield">–</span></div>
+      <div class="ti-row"><span>Owner</span><span class="ti-val" id="ti-owner">–</span></div>
+      <div id="ti-deposit" class="deposit-badge" style="display:none"></div>
+    </div>
+
+    <!-- Minimap -->
+    <div id="minimap" class="hud-panel">
+      <canvas id="minimap-canvas" width="160" height="160"></canvas>
+    </div>
+
+    <!-- End turn -->
+    <button id="end-turn">End Turn ▶</button>
+
+    <!-- Unit bar -->
+    <div id="unit-bar"></div>
+  </div>
+
+  <!-- Three.js canvas injected here -->
+  <div id="canvas-container" style="position:absolute;inset:0;z-index:1"></div>
+
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
