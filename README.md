@@ -1,3 +1,7 @@
+![AI-Generated](https://img.shields.io/badge/Code_Generation-100%25_AI-blue)
+
+![Untested](https://img.shields.io/badge/Status-Untested-red)
+
 # Space 4X — Full-Stack Game
 
 ⚠️ **AI-Generated Code Warning**
